@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PolyTrack (unofficial re-upload) — game by Kodub.com</title><meta name="robots" content="noindex, nofollow"><link rel="icon" type="image/svg+xml" href="images/icon.svg"/><link rel="preload" href="forced_square.woff2" as="font" type="font/woff2" crossorigin="anonymous"/><link rel="preload" href="images/logo.svg" as="image" type="image/svg+xml"/><link rel="preload" href="images/google_play.svg" as="image" type="image/svg+xml"/><link rel="preload" href="images/reddit.svg" as="image" type="image/svg+xml"/><link rel="preload" href="images/discord.svg" as="image" type="image/svg+xml"/><link rel="manifest" href="manifest.json"/><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<!-- Re-upload set up as PolyTrack's Terms of Service, section 4, describe: https://www.kodub.com/terms/polytrack -->
+<script>
+ window.polytrackModConfiguration = { unblocked: true };
+</script>
+<style>
+ #relax-notice{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2000;max-width:calc(100% - 24px);box-sizing:border-box;
+  padding:7px 12px;border-radius:10px;background:rgba(10,10,20,.82);color:#fff;font:12px/1.4 system-ui,sans-serif;text-align:center;transition:opacity .4s}
+ #relax-notice a{color:#9fd4ff}
+ @media (pointer:coarse){#relax-notice.small{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}}
+ #relax-notice button{margin-left:8px;border:0;background:none;color:#fff;font-size:14px;cursor:pointer}
+ #relax-notice.small{left:auto;right:max(6px,env(safe-area-inset-right));transform:none;padding:4px 9px;cursor:pointer;font-size:11px;opacity:.85}
+ #relax-notice.small .full{display:none}
+ #relax-notice:not(.small) .short{display:none}
+</style>
+<script defer="defer" src="error_screen.bundle.js"></script><script defer="defer" src="main.bundle.js"></script></head><body><canvas id="screen"></canvas><div id="ui"></div><div id="transition-layer"></div>
+<div id="relax-notice" role="note">
+ <span class="full">
+  <b>Unofficial re-upload</b> of <b>PolyTrack</b>, a game by <a href="https://www.kodub.com" target="_blank" rel="noopener">Kodub.com</a>.
+  Play the official game on <a href="https://www.crazygames.com/game/polytrack" target="_blank" rel="noopener">CrazyGames</a>.
+  Not affiliated with, endorsed by, or sponsored by Kodub.com, CrazyGames, Poki or itch.io.
+  <button type="button" aria-label="Shrink notice">✕</button>
+ </span>
+ <span class="short">Unofficial re-upload · PolyTrack by <a href="https://www.kodub.com" target="_blank" rel="noopener">Kodub.com</a> · <a href="https://www.crazygames.com/game/polytrack" target="_blank" rel="noopener">official game</a></span>
+</div>
+<script>
+ (function () {
+  var n = document.getElementById("relax-notice");
+  function shrink() { n.classList.add("small"); }
+  n.querySelector("button").addEventListener("click", function (e) { e.stopPropagation(); shrink(); });
+  n.addEventListener("click", function (e) { if (n.classList.contains("small") && e.target.tagName !== "A") n.classList.remove("small"); });
+  setTimeout(shrink, 12000);
+ })();
+</script>
+</body></html>

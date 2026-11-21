@@ -1,6 +1,6 @@
 // Arcade: real, high-quality games that legally run in a browser, embedded from
 // their official hosts, or hosted in hub/public/games/ when the licence allows
-// (HexGL, Javascript Racer, the Turbo Karts, Beach Road, Toy Car, 2048, Hextris, The Free Culture Game).
+// (HexGL, Javascript Racer, the Turbo Karts, Beach Road, Toy Car, PolyTrack, 2048, Hextris, The Free Culture Game).
 // Sites that forbid embedding open in a new tab.
 
 import { el } from "../util.js";
@@ -118,15 +118,15 @@ export const GAMES = [
   {
     id: "polytrack",
     cat: "car",
-    name: "PolyTrack",
-    by: "Kodub",
-    url: "https://www.kodub.com/apps/polytrack",
-    external: true,
-    tag: "Low-poly time-trial racer · opens on kodub.com",
-    desc: "Loops, jumps and drifts where every millisecond counts, with ghosts, online leaderboards and a track editor. Kodub only allows it on its own site, so it opens in a new tab.",
+    name: "PolyTrack (unofficial re-upload)",
+    by: "Kodub.com",
+    url: "games/polytrack/index.html",
+    tag: "Low-poly time-trial racer · keyboard or touch",
+    desc: "Loops, jumps and drifts where every millisecond counts, with ghosts, online leaderboards and a track editor. This is an unofficial re-upload, hosted as PolyTrack's terms allow, and not affiliated with, endorsed by, or sponsored by Kodub.com, CrazyGames, Poki or itch.io. Play the official game on CrazyGames.",
     color: "#ffd166",
-    license: "Free to play (official site)",
-    source: "https://kodub.itch.io/polytrack",
+    license: "Kodub.com's terms for re-uploads: free, credited, unmodified, unofficial",
+    source: "https://www.crazygames.com/game/polytrack",
+    sourceLabel: "Official game ↗",
   },
   {
     id: "hextris",
@@ -218,7 +218,7 @@ export function createArcade() {
             ? el("a", { class: "btn primary", href: gm.url, target: "_blank", rel: "noopener", text: "▶ Open ↗" })
             : el("button", { type: "button", class: "btn primary", text: "▶ Play here", onclick: () => play(gm) }),
           gm.external ? null : el("a", { class: "btn", href: gm.url, target: "_blank", rel: "noopener", text: "Full screen ↗" }),
-          el("a", { class: "btn small", href: gm.source, target: "_blank", rel: "noopener", text: "About" }),
+          el("a", { class: "btn small", href: gm.source, target: "_blank", rel: "noopener", text: gm.sourceLabel || "About" }),
         ),
       ),
     );

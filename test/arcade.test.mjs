@@ -105,3 +105,26 @@ test("kart games and the Free Culture Game load nothing from other sites", () =>
   assert.match(fs.readFileSync(path.join(fc, "index.html"), "utf8"), /src="\.\.\/ruffle\/ruffle\.js"/);
   assert.ok(fs.readdirSync(path.join(PUBLIC, "games/ruffle")).some((f) => f.endsWith(".wasm")));
 });
+
+// PolyTrack re-upload: kept to Kodub.com's terms (https://www.kodub.com/terms/polytrack, section 4).
+test("PolyTrack re-upload follows Kodub's terms", () => {
+  const root = path.join(PUBLIC, "games/polytrack");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /window\.polytrackModConfiguration = \{ unblocked: true \};/, "the terms' re-upload tag");
+  assert.ok(!/modName/.test(html), "a re-upload must not rename itself as a mod");
+  assert.match(html, /<meta name="robots" content="noindex/, "must not compete with the official pages in search");
+  assert.match(html, /href="https:\/\/www\.crazygames\.com\/game\/polytrack"/, "clickable link to the official game");
+  assert.match(html, /Unofficial re-upload/);
+  assert.match(html, /Not affiliated with, endorsed by, or sponsored by Kodub\.com, CrazyGames, Poki or itch\.io/);
+  assert.ok(!/googletagmanager|adsbygoogle|pagead/.test(html), "completely non-commercial");
+  // unmodified official 0.6.3 web build (sizes match app-polytrack.kodub.com/0.6.3)
+  const sizes = { "error_screen.bundle.js": 0x1e58, "simulation_worker.bundle.js": 0x4eea4, "112.bundle.js": 0x1a60e, "535.bundle.js": 0x39d5,
+    "604.bundle.js": 0x122e0, "657.bundle.js": 0x49ce, "polytrack_physics.wasm": 0x60ae5, "lib/polytrack_physics.js": 0x1913 };
+  for (const [f, n] of Object.entries(sizes)) assert.equal(fs.statSync(path.join(root, f)).size, n, f);
+  const main = fs.readFileSync(path.join(root, "main.bundle.js"), "utf8");
+  assert.ok(main.includes("kodub.com") && !/__carson|__ptfx|PTFX/.test(main), "main bundle must be the official one");
+  const g = GAMES.find((x) => x.id === "polytrack");
+  assert.equal(g.url, "games/polytrack/index.html");
+  assert.match(g.desc, /unofficial/i);
+  assert.equal(g.source, "https://www.crazygames.com/game/polytrack");
+});

@@ -1,0 +1,20 @@
+PolyTrack 0.6.3 — a game by Kodub.com. UNOFFICIAL RE-UPLOAD.
+Official game: https://www.crazygames.com/game/polytrack  ·  https://www.kodub.com
+Not affiliated with, endorsed by, or sponsored by Kodub.com, CrazyGames, Poki or itch.io.
+
+Hosted under PolyTrack's Terms of Service, section 4 "Mods and Reuploads"
+(https://www.kodub.com/terms/polytrack): completely non-commercial (no ads, no sponsorships, no paid
+access), attributed to Kodub.com with a link to the official CrazyGames page, marked unofficial, game
+files unmodified (outbound links and the in-game notice on unrecognized domains intact), the
+`window.polytrackModConfiguration = { unblocked: true }` tag from the terms in index.html, served from
+domains that don't contain "kodub", "polytrack", "crazygames" or "poki", and marked noindex so it does
+not compete with the official pages in search. Kodub.com and CrazyGames may ask for it to be removed at
+any time — then delete this folder and set the Arcade card back to an external link.
+
+Where the files come from: the official web build 0.6.3 as served at app-polytrack.kodub.com/0.6.3/.
+They were taken from two independent public copies and checked against Kodub's server:
+main.bundle.js matches the official text (no injected code), and error_screen, simulation_worker,
+the lazy chunks 112/535/604/657, lib/polytrack_physics.js and polytrack_physics.wasm match the
+official file sizes exactly; the 328 asset files (models, audio, images, tracks) are byte-identical
+in both independent copies. index.html follows the official page, plus the terms' script tag, the
+unofficial notice and noindex.

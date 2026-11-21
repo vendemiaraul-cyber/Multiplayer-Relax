@@ -70,3 +70,10 @@ test("The Free Culture Game starts in Ruffle", { skip, timeout: 60000 }, async (
   assert.deepEqual(problems.filter((p) => !/unload/.test(p)), []);
   await page.close();
 });
+
+test("PolyTrack re-upload starts (only Kodub's own servers contacted)", { skip, timeout: 60000 }, async () => {
+  const { page, problems } = await open("games/polytrack/index.html", () => !!document.querySelector("#ui")?.children.length && !!document.querySelector("#relax-notice"));
+  // The game talks to its leaderboard server (vps.kodub.com); this test machine has no internet.
+  assert.deepEqual(problems.filter((p) => !/vps\.kodub\.com/.test(p) && !/Failed to connect to server/.test(p)), []);
+  await page.close();
+});
