@@ -57,10 +57,12 @@
     <button type="button" data-basemap="hybrid">Labels</button>
     <button type="button" data-basemap="topo-vector">Topo</button>
     <button type="button" id="home">🌍 Earth</button>
+    <button type="button" id="bld-btn" class="on" title="3D buildings everywhere else (Esri, from OpenStreetMap)">🏢 Buildings</button>
     <button type="button" id="mesh-btn" title="Photorealistic 3D cities captured by Aerometrex">🏙 Aerometrex 3D</button>
   </div>
   <div class="mesh-panel" id="mesh-panel" role="dialog" aria-label="Aerometrex 3D cities">
     <h3>🏙 Aerometrex 3D cities</h3>
+    <label style="display:flex;gap:6px;align-items:center;margin:2px 4px 6px;font-size:13px"><input type="checkbox" id="mesh-auto" checked> Switch on by itself over these cities</label>
     <div id="mesh-list"></div>
     <button type="button" id="mesh-off">✕ Hide 3D meshes</button>
   </div>
@@ -91,11 +93,11 @@
       // and the State's acknowledgement shown; both are displayed whenever one of them is on.
       const QLD_NOTE = "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.";
       const MESHES = [
-        { id: "brisbane", name: "Brisbane CBD", sub: "2018 · 3 cm helicopter capture", item: "5ddf73a0059145db80128e5b5f850da4", lat: -27.4712, lng: 153.0262, zoom: 17, tilt: 70, heading: 200,
+        { id: "brisbane", name: "Brisbane CBD", sub: "2018 · 3 cm helicopter capture", item: "5ddf73a0059145db80128e5b5f850da4", extent: [153.0081, -27.4836, 153.0364, -27.4601], lat: -27.4712, lng: 153.0262, zoom: 17, tilt: 70, heading: 200,
           credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true },
-        { id: "maroochydore", name: "Maroochydore, Sunshine Coast", sub: "2019 · high-resolution capture", item: "ce096330cd294d1db3bd3f6020170f21", lat: -26.6545, lng: 153.0985, zoom: 16, tilt: 68, heading: 60,
+        { id: "maroochydore", name: "Maroochydore, Sunshine Coast", sub: "2019 · high-resolution capture", item: "ce096330cd294d1db3bd3f6020170f21", extent: [153.0629, -26.6916, 153.1417, -26.6393], lat: -26.6545, lng: 153.0985, zoom: 16, tilt: 68, heading: 60,
           credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · captured by Aerometrex", qld: true },
-        { id: "miami", name: "Miami Beach", sub: "Aerometrex (Esri partner) sample", item: "05ee1750e6204d8ea7c8c903fb0bfe56", lat: 25.7907, lng: -80.1300, zoom: 16, tilt: 70, heading: 300,
+        { id: "miami", name: "Miami Beach", sub: "Aerometrex (Esri partner) sample", item: "05ee1750e6204d8ea7c8c903fb0bfe56", extent: [-80.1462, 25.7643, -80.1202, 25.8157], lat: 25.7907, lng: -80.1300, zoom: 16, tilt: 70, heading: 300,
           credit: "3D mesh © Aerometrex (Esri partner), via ArcGIS Online" },
       ];
       const meshLayers = new Map();
@@ -106,6 +108,13 @@
       const meshCredit = document.getElementById("mesh-credit");
       const meshList = document.getElementById("mesh-list");
 
+      let autoMesh = true;
+      let buildingsWanted = true;
+      let buildingsLayer = null;
+      function syncBuildings() {
+        // Esri's 3D buildings everywhere, except where a photorealistic mesh is showing (they'd overlap).
+        if (buildingsLayer) buildingsLayer.visible = buildingsWanted && !currentMesh;
+      }
       async function showMesh(id, fly = true) {
         const m = MESHES.find((x) => x.id === id);
         if (!m) return;
@@ -123,6 +132,7 @@
         }
         for (const [k, l] of meshLayers) l.visible = k === id;
         currentMesh = id;
+        syncBuildings();
         meshBtn.classList.add("on");
         for (const b of meshList.children) b.classList.toggle("on", b.dataset.mesh === id);
         meshCredit.replaceChildren();
@@ -135,8 +145,10 @@
           meshCredit.append(d);
         }
         meshCredit.classList.add("show");
-        if (fly) goTo(m, 3000);
-        post({ t: "pick", lat: m.lat, lng: m.lng, name: "Aerometrex 3D · " + m.name });
+        if (fly) {
+          goTo(m, 3000);
+          post({ t: "pick", lat: m.lat, lng: m.lng, name: "Aerometrex 3D · " + m.name });
+        }
       }
       function hideMesh() {
         for (const l of meshLayers.values()) l.visible = false;
@@ -144,6 +156,27 @@
         meshBtn.classList.remove("on");
         for (const b of meshList.children) b.classList.remove("on");
         meshCredit.classList.remove("show");
+        syncBuildings();
+      }
+      // Auto mode: whenever the camera looks at a city that has an Aerometrex mesh (and is close
+      // enough to see it), switch that mesh on; leave the city and it goes back to buildings.
+      function meshUnderCamera() {
+        const c = scene.center, cam = scene.camera;
+        if (!c || !cam || !cam.position) return null;
+        if (cam.position.z > 25000) return null; // too high to see a city mesh
+        const pad = 0.01; // ~1 km around the capture area
+        return MESHES.find((m) => c.longitude >= m.extent[0] - pad && c.longitude <= m.extent[2] + pad
+          && c.latitude >= m.extent[1] - pad && c.latitude <= m.extent[3] + pad) || null;
+      }
+      let autoTimer = 0;
+      function autoCheck() {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(() => {
+          if (!autoMesh) return;
+          const m = meshUnderCamera();
+          if (m && m.id !== currentMesh) showMesh(m.id, false);
+          else if (!m && currentMesh) hideMesh();
+        }, 400);
       }
       for (const m of MESHES) {
         const b = document.createElement("button");
@@ -153,12 +186,20 @@
         const sm = document.createElement("small");
         sm.textContent = m.sub;
         b.append(sm);
-        b.addEventListener("click", () => { showMesh(m.id); meshPanel.classList.remove("open"); });
+        b.addEventListener("click", () => { setAuto(true); showMesh(m.id); meshPanel.classList.remove("open"); });
         meshList.append(b);
       }
       meshBtn.addEventListener("click", () => meshPanel.classList.toggle("open"));
-      document.getElementById("mesh-off").addEventListener("click", () => { hideMesh(); meshPanel.classList.remove("open"); });
-      window.__relaxMeshes = { MESHES, showMesh, hideMesh, layers: meshLayers, get current() { return currentMesh; } };
+      const autoBox = document.getElementById("mesh-auto");
+      function setAuto(on) { autoMesh = on; autoBox.checked = on; if (on) autoCheck(); }
+      autoBox.addEventListener("change", () => setAuto(autoBox.checked));
+      document.getElementById("mesh-off").addEventListener("click", () => { setAuto(false); hideMesh(); meshPanel.classList.remove("open"); });
+      document.getElementById("bld-btn").addEventListener("click", (e) => {
+        buildingsWanted = !buildingsWanted;
+        e.currentTarget.classList.toggle("on", buildingsWanted);
+        syncBuildings();
+      });
+      window.__relaxMeshes = { MESHES, showMesh, hideMesh, setAuto, meshUnderCamera, layers: meshLayers, get current() { return currentMesh; }, get buildings() { return buildingsLayer; } };
 
       customElements.whenDefined("arcgis-scene").then(async () => {
         try {
@@ -169,6 +210,17 @@
         }
         readyDone = true;
         clearTimeout(timeout);
+        // 3D buildings on top of the satellite imagery (Esri's OpenStreetMap 3D Buildings scene layer, keyless).
+        try {
+          const SceneLayer = await $arcgis.import("@arcgis/core/layers/SceneLayer.js");
+          buildingsLayer = new SceneLayer({ portalItem: { id: "ca0470dbbddb4db28bad74ed39949e25" }, title: "3D buildings" });
+          scene.map.add(buildingsLayer);
+          syncBuildings();
+        } catch (e) {
+          console.warn("3D buildings failed:", e);
+          document.getElementById("bld-btn").remove();
+        }
+        scene.addEventListener("arcgisViewChange", autoCheck);
         for (const b of document.querySelectorAll("[data-basemap]")) {
           b.addEventListener("click", () => {
             scene.basemap = b.dataset.basemap;

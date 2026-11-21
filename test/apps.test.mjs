@@ -113,4 +113,9 @@ test("ArcGIS SceneView lists Aerometrex 3D meshes with their credits", async () 
   assert.match(html, /\(c\) Aerometrex Pty Ltd 2020\. Provided under licence by the State of Queensland/);
   assert.match(html, /In consideration of the State of Queensland permitting use of this data/);
   for (const p of PLACES.filter((x) => x.mesh)) assert.ok(ids.includes(p.mesh), p.mesh);
+  // switches on by itself over a city that has a mesh; 3D buildings on satellite elsewhere
+  assert.equal([...html.matchAll(/extent: \[-?\d+\.\d+, -?\d+\.\d+, -?\d+\.\d+, -?\d+\.\d+\]/g)].length, 3);
+  assert.match(html, /addEventListener\("arcgisViewChange", autoCheck\)/);
+  assert.match(html, /basemap="satellite"/);
+  assert.match(html, /SceneLayer\(\{ portalItem: \{ id: "ca0470dbbddb4db28bad74ed39949e25" \}/);
 });
