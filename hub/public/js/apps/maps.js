@@ -12,7 +12,7 @@ export const ENGINES = {
     name: "ArcGIS SceneView",
     icon: "🛰",
     page: "maps/arcgis.html",
-    blurb: "Esri's ArcGIS Maps SDK for JavaScript. Satellite imagery draped on real world elevation — tilt into mountains and canyons.",
+    blurb: "Esri's ArcGIS Maps SDK for JavaScript. Satellite imagery draped on real world elevation — tilt into mountains and canyons, or fly through Aerometrex's photorealistic 3D cities.",
     note: "Heavier · needs WebGL2",
   },
   globe: {
@@ -34,6 +34,8 @@ export const PLACES = [
   { name: "Yosemite Valley", icon: "🌲", lat: 37.7456, lng: -119.5936, zoom: 13, tilt: 72, heading: 80 },
   { name: "Rio de Janeiro", icon: "🏖", lat: -22.9519, lng: -43.2105, zoom: 13, tilt: 68, heading: 150 },
   { name: "Sydney Harbour", icon: "🦘", lat: -33.8568, lng: 151.2153, zoom: 14, tilt: 62, heading: 300 },
+  // In ArcGIS SceneView this also switches on Aerometrex's photorealistic 3D mesh of the city.
+  { name: "Brisbane in 3D", icon: "🏙", lat: -27.4712, lng: 153.0262, zoom: 16, tilt: 70, heading: 200, mesh: "brisbane" },
 ];
 
 /** "48.85, 2.35" → { lat, lng } */
@@ -179,7 +181,7 @@ export function createMaps() {
     last = p;
     if (frame) full.href = ENGINES[engine].page + `#lat=${p.lat}&lng=${p.lng}`;
     status.textContent = `📍 ${p.name ? p.name + " · " : ""}${fmtLatLng(p.lat, p.lng)}`;
-    post({ t: "fly", lat: p.lat, lng: p.lng, name: p.name, zoom: p.zoom, tilt: p.tilt, heading: p.heading });
+    post({ t: "fly", lat: p.lat, lng: p.lng, name: p.name, zoom: p.zoom, tilt: p.tilt, heading: p.heading, ...(p.mesh ? { mesh: p.mesh } : {}) });
   }
 
   form.addEventListener("submit", async (e) => {

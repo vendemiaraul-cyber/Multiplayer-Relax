@@ -102,3 +102,15 @@ test("Chromium: fixed server vs launcher (old sandbox addresses are dropped)", a
   assert.equal(launcherUrl(""), "");
   assert.equal(launcherUrl("javascript:alert(1)"), "");
 });
+
+// Aerometrex photorealistic 3D cities in the ArcGIS SceneView page
+test("ArcGIS SceneView lists Aerometrex 3D meshes with their credits", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../hub/public/maps/arcgis.html", import.meta.url), "utf8");
+  const ids = [...html.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", sub: "[^"]+", item: "([0-9a-f]{32})"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["brisbane", "maroochydore", "miami"]);
+  assert.match(html, /IntegratedMeshLayer\.js/);
+  assert.match(html, /\(c\) Aerometrex Pty Ltd 2020\. Provided under licence by the State of Queensland/);
+  assert.match(html, /In consideration of the State of Queensland permitting use of this data/);
+  for (const p of PLACES.filter((x) => x.mesh)) assert.ok(ids.includes(p.mesh), p.mesh);
+});

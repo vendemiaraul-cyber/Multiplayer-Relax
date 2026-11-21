@@ -12,6 +12,15 @@
     .ctl button { background: #1d2040e6; color: #f4efe1; border: 2px solid #3a3f6e; border-radius: 8px; padding: 5px 9px; font: inherit; cursor: pointer; }
     .ctl button.on { background: #ff6fa8; border-color: #ffb3cf; color: #0d0b1e; }
     #msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; background: #02010a; z-index: 9; }
+    .mesh-panel { position: absolute; top: 48px; right: 8px; z-index: 6; width: min(300px, 86vw); background: #12142ce8; border: 2px solid #3a3f6e; border-radius: 10px; padding: 8px; display: none; }
+    .mesh-panel.open { display: block; }
+    .mesh-panel h3 { margin: 2px 4px 6px; font-size: 14px; }
+    .mesh-panel button { display: block; width: 100%; text-align: left; margin: 4px 0; background: #1d2040; color: #f4efe1; border: 1px solid #3a3f6e; border-radius: 7px; padding: 6px 8px; font: inherit; cursor: pointer; }
+    .mesh-panel button.on { border-color: #ff6fa8; }
+    .mesh-panel small { display: block; opacity: .7; font-size: 12px; }
+    .mesh-credit { position: absolute; left: 8px; bottom: 26px; z-index: 5; max-width: min(520px, 80vw); background: #02010acc; border-radius: 8px; padding: 6px 8px; font-size: 11px; line-height: 1.35; display: none; }
+    .mesh-credit.show { display: block; }
+    .mesh-credit details summary { cursor: pointer; opacity: .8; }
   </style>
   <!-- Optional key (window.RELAX_ARCGIS_KEY in config.js) unlocks keyed ArcGIS services; the default view needs none. -->
   <script src="../config.js"></script>
@@ -48,7 +57,14 @@
     <button type="button" data-basemap="hybrid">Labels</button>
     <button type="button" data-basemap="topo-vector">Topo</button>
     <button type="button" id="home">🌍 Earth</button>
+    <button type="button" id="mesh-btn" title="Photorealistic 3D cities captured by Aerometrex">🏙 Aerometrex 3D</button>
   </div>
+  <div class="mesh-panel" id="mesh-panel" role="dialog" aria-label="Aerometrex 3D cities">
+    <h3>🏙 Aerometrex 3D cities</h3>
+    <div id="mesh-list"></div>
+    <button type="button" id="mesh-off">✕ Hide 3D meshes</button>
+  </div>
+  <div class="mesh-credit" id="mesh-credit"></div>
   <script type="module">
     const post = window.__relaxParentPost;
     const fail = window.__relaxFail;
@@ -68,6 +84,81 @@
         const target = { center: [p.lng, p.lat], zoom: p.zoom || 12, tilt: p.tilt ?? 65, heading: p.heading || 0 };
         return scene.goTo(target, { duration, easing: "in-out-cubic" }).catch(() => {});
       };
+
+
+      // ---- Aerometrex photorealistic 3D meshes (public ArcGIS Online integrated mesh layers) ----
+      // Queensland meshes: the item licence allows "public facing viewing systems" with the credit
+      // and the State's acknowledgement shown; both are displayed whenever one of them is on.
+      const QLD_NOTE = "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.";
+      const MESHES = [
+        { id: "brisbane", name: "Brisbane CBD", sub: "2018 · 3 cm helicopter capture", item: "5ddf73a0059145db80128e5b5f850da4", lat: -27.4712, lng: 153.0262, zoom: 17, tilt: 70, heading: 200,
+          credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true },
+        { id: "maroochydore", name: "Maroochydore, Sunshine Coast", sub: "2019 · high-resolution capture", item: "ce096330cd294d1db3bd3f6020170f21", lat: -26.6545, lng: 153.0985, zoom: 16, tilt: 68, heading: 60,
+          credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · captured by Aerometrex", qld: true },
+        { id: "miami", name: "Miami Beach", sub: "Aerometrex (Esri partner) sample", item: "05ee1750e6204d8ea7c8c903fb0bfe56", lat: 25.7907, lng: -80.1300, zoom: 16, tilt: 70, heading: 300,
+          credit: "3D mesh © Aerometrex (Esri partner), via ArcGIS Online" },
+      ];
+      const meshLayers = new Map();
+      let IntegratedMeshLayer = null;
+      let currentMesh = null;
+      const meshPanel = document.getElementById("mesh-panel");
+      const meshBtn = document.getElementById("mesh-btn");
+      const meshCredit = document.getElementById("mesh-credit");
+      const meshList = document.getElementById("mesh-list");
+
+      async function showMesh(id, fly = true) {
+        const m = MESHES.find((x) => x.id === id);
+        if (!m) return;
+        try {
+          await scene.viewOnReady();
+          IntegratedMeshLayer ||= await $arcgis.import("@arcgis/core/layers/IntegratedMeshLayer.js");
+          if (!meshLayers.has(id)) {
+            const layer = new IntegratedMeshLayer({ portalItem: { id: m.item }, title: "Aerometrex · " + m.name });
+            meshLayers.set(id, layer);
+            scene.map.add(layer);
+          }
+        } catch (e) {
+          console.warn("Aerometrex mesh failed:", e);
+          return;
+        }
+        for (const [k, l] of meshLayers) l.visible = k === id;
+        currentMesh = id;
+        meshBtn.classList.add("on");
+        for (const b of meshList.children) b.classList.toggle("on", b.dataset.mesh === id);
+        meshCredit.replaceChildren();
+        meshCredit.append(document.createTextNode(m.credit));
+        if (m.qld) {
+          const d = document.createElement("details");
+          const sum = document.createElement("summary");
+          sum.textContent = "Data notice (State of Queensland)";
+          d.append(sum, document.createTextNode(QLD_NOTE));
+          meshCredit.append(d);
+        }
+        meshCredit.classList.add("show");
+        if (fly) goTo(m, 3000);
+        post({ t: "pick", lat: m.lat, lng: m.lng, name: "Aerometrex 3D · " + m.name });
+      }
+      function hideMesh() {
+        for (const l of meshLayers.values()) l.visible = false;
+        currentMesh = null;
+        meshBtn.classList.remove("on");
+        for (const b of meshList.children) b.classList.remove("on");
+        meshCredit.classList.remove("show");
+      }
+      for (const m of MESHES) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.mesh = m.id;
+        b.append(document.createTextNode(m.name));
+        const sm = document.createElement("small");
+        sm.textContent = m.sub;
+        b.append(sm);
+        b.addEventListener("click", () => { showMesh(m.id); meshPanel.classList.remove("open"); });
+        meshList.append(b);
+      }
+      meshBtn.addEventListener("click", () => meshPanel.classList.toggle("open"));
+      document.getElementById("mesh-off").addEventListener("click", () => { hideMesh(); meshPanel.classList.remove("open"); });
+      window.__relaxMeshes = { MESHES, showMesh, hideMesh, layers: meshLayers, get current() { return currentMesh; } };
 
       customElements.whenDefined("arcgis-scene").then(async () => {
         try {
@@ -95,12 +186,16 @@
         addEventListener("message", (e) => {
           if (e.origin !== location.origin) return;
           const m = e.data;
-          if (m && m.relaxMaps === 1 && m.t === "fly" && Number.isFinite(m.lat) && Number.isFinite(m.lng)) goTo(m);
+          if (!m || m.relaxMaps !== 1) return;
+          if (m.t === "fly" && typeof m.mesh === "string") showMesh(m.mesh);
+          else if (m.t === "fly" && Number.isFinite(m.lat) && Number.isFinite(m.lng)) goTo(m);
+          else if (m.t === "mesh") m.id ? showMesh(String(m.id)) : hideMesh();
         });
 
         const h = new URLSearchParams(location.hash.slice(1));
         const lat = Number(h.get("lat")), lng = Number(h.get("lng"));
-        if (h.has("lat") && Number.isFinite(lat) && Number.isFinite(lng)) goTo({ lat, lng, zoom: 12, tilt: 65 }, 0);
+        if (h.has("mesh")) showMesh(h.get("mesh"));
+        else if (h.has("lat") && Number.isFinite(lat) && Number.isFinite(lng)) goTo({ lat, lng, zoom: 12, tilt: 65 }, 0);
 
         post({ t: "ready", engine: "arcgis" });
       });
