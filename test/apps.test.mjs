@@ -103,19 +103,28 @@ test("Chromium: fixed server vs launcher (old sandbox addresses are dropped)", a
   assert.equal(launcherUrl("javascript:alert(1)"), "");
 });
 
-// Aerometrex photorealistic 3D cities in the ArcGIS SceneView page
-test("ArcGIS SceneView lists Aerometrex 3D meshes with their credits", async () => {
+// Photorealistic 3D cities in the ArcGIS SceneView page (Aerometrex + Esri 3D Cities)
+test("ArcGIS SceneView lists photorealistic 3D city meshes with their credits", async () => {
   const fs = await import("node:fs");
   const html = fs.readFileSync(new URL("../hub/public/maps/arcgis.html", import.meta.url), "utf8");
-  const ids = [...html.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", sub: "[^"]+", item: "([0-9a-f]{32})"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["brisbane", "maroochydore", "miami"]);
+  const rows = [...html.matchAll(/\{ id: "([a-z-]+)", name: "[^"]+", sub: "[^"]+", item: "([0-9a-f]{32})", extent: \[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\], zoom: \d+, tilt: \d+, heading: \d+, group: "(aerometrex|more)", credit: "[^"]+"/g)];
+  const ids = rows.map((r) => r[1]);
+  assert.equal(new Set(ids).size, ids.length, "unique ids");
+  assert.equal(new Set(rows.map((r) => r[2])).size, rows.length, "unique items");
+  assert.ok(rows.filter((r) => r[7] === "aerometrex").length >= 20, "lots of Aerometrex cities");
+  for (const id of ["brisbane", "brisbane-north", "ipswich-cbd", "caloundra", "launceston", "miami", "frankfurt", "vienna", "boston"]) assert.ok(ids.includes(id), id);
+  for (const r of rows) {
+    const [x1, y1, x2, y2] = r.slice(3, 7).map(Number);
+    assert.ok(x1 < x2 && y1 < y2 && Math.abs(y1) <= 90 && Math.abs(x1) <= 180, `${r[1]} extent`);
+  }
+  // demo-only / staff-only layers stay out
+  for (const bad of ["271e0de051ce45b2ab115a6f7e67a77e", "081ddec8ec8c47e2bcd13d1954792fee", "7ae129670b514ad381310b6d99fd7a9d"]) assert.ok(!html.includes(bad), bad);
   assert.match(html, /IntegratedMeshLayer\.js/);
   assert.match(html, /\(c\) Aerometrex Pty Ltd 2020\. Provided under licence by the State of Queensland/);
   assert.match(html, /In consideration of the State of Queensland permitting use of this data/);
   for (const p of PLACES.filter((x) => x.mesh)) assert.ok(ids.includes(p.mesh), p.mesh);
-  // switches on by itself over a city that has a mesh; 3D buildings on satellite elsewhere
-  assert.equal([...html.matchAll(/extent: \[-?\d+\.\d+, -?\d+\.\d+, -?\d+\.\d+, -?\d+\.\d+\]/g)].length, 3);
+  // switches on by itself over a city with a mesh; no procedural buildings layer any more
   assert.match(html, /addEventListener\("arcgisViewChange", autoCheck\)/);
   assert.match(html, /basemap="satellite"/);
-  assert.match(html, /SceneLayer\(\{ portalItem: \{ id: "ca0470dbbddb4db28bad74ed39949e25" \}/);
+  assert.ok(!/SceneLayer\.js|ca0470dbbddb4db28bad74ed39949e25/.test(html), "3D buildings layer removed");
 });

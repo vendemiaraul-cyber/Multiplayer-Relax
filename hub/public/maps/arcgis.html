@@ -13,7 +13,8 @@
     .ctl button.on { background: #ff6fa8; border-color: #ffb3cf; color: #0d0b1e; }
     #msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; background: #02010a; z-index: 9; }
     .mesh-panel { position: absolute; top: 48px; right: 8px; z-index: 6; width: min(300px, 86vw); background: #12142ce8; border: 2px solid #3a3f6e; border-radius: 10px; padding: 8px; display: none; }
-    .mesh-panel.open { display: block; }
+    .mesh-panel.open { display: block; max-height: calc(100% - 64px); overflow-y: auto; }
+    .mesh-group { margin: 8px 4px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
     .mesh-panel h3 { margin: 2px 4px 6px; font-size: 14px; }
     .mesh-panel button { display: block; width: 100%; text-align: left; margin: 4px 0; background: #1d2040; color: #f4efe1; border: 1px solid #3a3f6e; border-radius: 7px; padding: 6px 8px; font: inherit; cursor: pointer; }
     .mesh-panel button.on { border-color: #ff6fa8; }
@@ -57,11 +58,10 @@
     <button type="button" data-basemap="hybrid">Labels</button>
     <button type="button" data-basemap="topo-vector">Topo</button>
     <button type="button" id="home">🌍 Earth</button>
-    <button type="button" id="bld-btn" class="on" title="3D buildings everywhere else (Esri, from OpenStreetMap)">🏢 Buildings</button>
-    <button type="button" id="mesh-btn" title="Photorealistic 3D cities captured by Aerometrex">🏙 Aerometrex 3D</button>
+    <button type="button" id="mesh-btn" title="Photorealistic 3D cities: Aerometrex and more">🏙 3D cities</button>
   </div>
   <div class="mesh-panel" id="mesh-panel" role="dialog" aria-label="Aerometrex 3D cities">
-    <h3>🏙 Aerometrex 3D cities</h3>
+    <h3>🏙 Photorealistic 3D cities</h3>
     <label style="display:flex;gap:6px;align-items:center;margin:2px 4px 6px;font-size:13px"><input type="checkbox" id="mesh-auto" checked> Switch on by itself over these cities</label>
     <div id="mesh-list"></div>
     <button type="button" id="mesh-off">✕ Hide 3D meshes</button>
@@ -92,14 +92,40 @@
       // Queensland meshes: the item licence allows "public facing viewing systems" with the credit
       // and the State's acknowledgement shown; both are displayed whenever one of them is on.
       const QLD_NOTE = "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.";
+      // Photorealistic 3D city meshes (public ArcGIS Online integrated mesh layers).
+      // group aerometrex: captured by Aerometrex. group more: Esri's "ArcGIS for 3D Cities" sample meshes.
+      // list: false = no button of its own (wide or overlapping areas); auto mode still uses it.
       const MESHES = [
-        { id: "brisbane", name: "Brisbane CBD", sub: "2018 · 3 cm helicopter capture", item: "5ddf73a0059145db80128e5b5f850da4", extent: [153.0081, -27.4836, 153.0364, -27.4601], lat: -27.4712, lng: 153.0262, zoom: 17, tilt: 70, heading: 200,
-          credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true },
-        { id: "maroochydore", name: "Maroochydore, Sunshine Coast", sub: "2019 · high-resolution capture", item: "ce096330cd294d1db3bd3f6020170f21", extent: [153.0629, -26.6916, 153.1417, -26.6393], lat: -26.6545, lng: 153.0985, zoom: 16, tilt: 68, heading: 60,
-          credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · captured by Aerometrex", qld: true },
-        { id: "miami", name: "Miami Beach", sub: "Aerometrex (Esri partner) sample", item: "05ee1750e6204d8ea7c8c903fb0bfe56", extent: [-80.1462, 25.7643, -80.1202, 25.8157], lat: 25.7907, lng: -80.1300, zoom: 16, tilt: 70, heading: 300,
-          credit: "3D mesh © Aerometrex (Esri partner), via ArcGIS Online" },
-      ];
+        { id: "brisbane", name: "Brisbane CBD", sub: "2018 · 3 cm helicopter capture", item: "5ddf73a0059145db80128e5b5f850da4", extent: [153.0081, -27.4836, 153.0364, -27.4601], zoom: 17, tilt: 70, heading: 200, group: "aerometrex", credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true },
+        { id: "brisbane-north", name: "Brisbane North", sub: "2018 · 3 cm · Fortitude Valley to the airport", item: "7e8a35be75a642a2acdcb69756ed28c4", extent: [153.0142, -27.4601, 153.1053, -27.4050], zoom: 16, tilt: 70, heading: 120, group: "aerometrex", credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true },
+        { id: "brisbane-south", name: "Brisbane South", sub: "2018 · 3 cm · South Bank to Moorooka", item: "c26bd312f5e842bf94481ca8c0767def", extent: [153.0111, -27.5567, 153.0415, -27.4691], zoom: 16, tilt: 70, heading: 20, group: "aerometrex", credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true },
+        { id: "brisbane-wide", name: "Greater Brisbane", sub: "2018 · 6 cm, city-wide", item: "645aa96d5f094470b2ed8dabb862e638", extent: [152.9645, -27.5648, 153.1671, -27.3481], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "(c) Aerometrex Pty Ltd 2020. Provided under licence by the State of Queensland (Department of Natural Resources, Mines and Energy) 2020", qld: true, list: false },
+        { id: "manly", name: "Manly, Brisbane bayside", sub: "2020", item: "49e7f90d8e564181b9349f429656bbc2", extent: [153.1586, -27.4790, 153.2061, -27.4321], zoom: 16, tilt: 70, heading: 90, group: "aerometrex", credit: "3D model by Aerometrex · State of Queensland", qld: true },
+        { id: "ipswich-cbd", name: "Ipswich CBD", sub: "2019 · 1–3 cm", item: "2399624eb5ff4b44801ead19a5f54125", extent: [152.7533, -27.6212, 152.7726, -27.6017], zoom: 17, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true },
+        { id: "ipswich", name: "Ipswich", sub: "2019 · 6 cm", item: "8b139037bba64c9bb5ea92ad2069ec37", extent: [152.7408, -27.6367, 152.7749, -27.5932], zoom: 16, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "maroochydore", name: "Maroochydore, Sunshine Coast", sub: "2019 · high resolution", item: "ce096330cd294d1db3bd3f6020170f21", extent: [153.0629, -26.6916, 153.1417, -26.6393], zoom: 16, tilt: 70, heading: 60, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true },
+        { id: "mooloolaba", name: "Mooloolaba Esplanade", sub: "2019 · high resolution", item: "6cb87cf036bb479ca0a0baf4e1dbb7c2", extent: [153.1170, -26.6830, 153.1230, -26.6770], zoom: 17, tilt: 70, heading: 300, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true },
+        { id: "bokarina", name: "Bokarina, Sunshine Coast", sub: "2019", item: "fae610beadb64a3081e2f9a6dfeac0ac", extent: [153.1060, -26.7660, 153.1400, -26.6850], zoom: 16, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true },
+        { id: "caloundra", name: "Caloundra", sub: "2019 · high resolution", item: "ffd4f17bf77c42b6bfe8733e978f5208", extent: [153.0966, -26.8187, 153.1525, -26.7647], zoom: 16, tilt: 70, heading: 150, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true },
+        { id: "coolum", name: "Coolum Beach", sub: "2019 · high resolution", item: "dc0fa85b61144d66b6b8fbe8a81d854a", extent: [153.0824, -26.5411, 153.0979, -26.5179], zoom: 17, tilt: 70, heading: 70, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true },
+        { id: "sc-a", name: "Sunshine Coast (north)", sub: "2019", item: "eb6db434035f4b38ae8597cedbfde54d", extent: [152.9990, -26.5730, 153.1040, -26.4680], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "sc-b", name: "Sunshine Coast (west)", sub: "2019", item: "b90949b5e64548e7884163bfc68712e1", extent: [152.9170, -26.6710, 153.0150, -26.5720], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "sc-c", name: "Sunshine Coast (Nambour)", sub: "2019", item: "2e97fd9637cc4993bc97fc4fe91f3a09", extent: [153.0150, -26.6710, 153.1060, -26.5720], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "sc-e", name: "Sunshine Coast (Buderim)", sub: "2019", item: "a624a88b73f14f89a6defc990b087199", extent: [153.0300, -26.7570, 153.1410, -26.6710], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "sc-f", name: "Sunshine Coast (south-west)", sub: "2019", item: "4e6d9f739403481d882be9583426a291", extent: [152.9170, -26.8430, 153.0300, -26.7570], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "sc-g", name: "Sunshine Coast (Kawana)", sub: "2019", item: "25e1307667ba4c37a47c296b5c8a4d01", extent: [153.0300, -26.8430, 153.1480, -26.7570], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "sc-h", name: "Sunshine Coast (south)", sub: "2019", item: "7f5f14f701bb473e99b9296b0f7f32c6", extent: [152.9030, -26.9050, 153.1230, -26.8110], zoom: 14, tilt: 70, heading: 0, group: "aerometrex", credit: "© State of Queensland (Department of Natural Resources, Mines and Energy) 2020 · 3D model by Aerometrex", qld: true, list: false },
+        { id: "launceston", name: "Launceston, Tasmania", sub: "2022 · City of Launceston", item: "6feb3bf22eab48969c52378101432dc7", extent: [147.1109, -41.4577, 147.1575, -41.4168], zoom: 16, tilt: 70, heading: 330, group: "aerometrex", credit: "City of Launceston · 3D model by Aerometrex (January 2022)" },
+        { id: "miami", name: "Miami Beach", sub: "Aerometrex (Esri partner) sample", item: "05ee1750e6204d8ea7c8c903fb0bfe56", extent: [-80.1462, 25.7643, -80.1202, 25.8157], zoom: 16, tilt: 70, heading: 300, group: "aerometrex", credit: "3D mesh © Aerometrex (Esri partner), via ArcGIS Online" },
+        { id: "frankfurt", name: "Frankfurt", sub: "nFrames / Aerowest", item: "7448c63c07514ec5918314dab1ada387", extent: [8.6461, 50.0900, 8.7065, 50.1275], zoom: 16, tilt: 70, heading: 250, group: "more", credit: "Copyright © 2020 nFrames GmbH · Image data Aerowest GmbH, processed using nFrames SURE" },
+        { id: "munich", name: "Munich", sub: "Hexagon", item: "1a863cfbfa5c4e0fae03ce428982e1b4", extent: [11.5656, 48.1163, 11.6200, 48.1503], zoom: 16, tilt: 70, heading: 60, group: "more", credit: "Copyright © 2021 Hexagon / Esri" },
+        { id: "stuttgart", name: "Stuttgart", sub: "Geofly", item: "ff6527c967304b76b35a960123b79fca", extent: [9.1343, 48.8229, 9.2593, 48.8976], zoom: 15, tilt: 70, heading: 0, group: "more", credit: "Copyright © 2023 Geofly GmbH / Esri" },
+        { id: "vienna", name: "Vienna", sub: "Vermessung AVT", item: "3ad040dd5001407e8edb03de44d6d73c", extent: [16.1750, 48.0762, 16.6072, 48.3645], zoom: 15, tilt: 70, heading: 200, group: "more", credit: "Copyright © Vermessung AVT-ZT-GmbH / Esri" },
+        { id: "linz", name: "Linz", sub: "Upper Austria", item: "60c838befd054f4b87b6bfa1896d41f7", extent: [14.2614, 48.2609, 14.3511, 48.3343], zoom: 15, tilt: 70, heading: 0, group: "more", credit: "Copyright © Amt der Oberösterreichischen Landesregierung / Esri" },
+        { id: "utrecht", name: "Utrecht", sub: "Kavel10 · 3 cm", item: "e50391fcb952427f94e720ac8bfdeddf", extent: [5.1034, 52.0806, 5.1319, 52.0982], zoom: 17, tilt: 70, heading: 0, group: "more", credit: "Copyright © 2021 Kavel10 / Esri" },
+        { id: "boston", name: "Boston", sub: "Bluesky", item: "ba73788a14f146ae8d40cbf8a6bc9270", extent: [-71.1163, 42.3235, -71.0306, 42.3902], zoom: 15, tilt: 70, heading: 300, group: "more", credit: "Copyright © 2023 Bluesky Geospatial Ltd. / Esri" },
+        { id: "cambridge", name: "Cambridge, Massachusetts", sub: "Bluesky", item: "22ee642746454c6e909cc5ca8a806670", extent: [-71.1682, 42.3333, -71.0550, 42.4215], zoom: 15, tilt: 70, heading: 0, group: "more", credit: "Copyright © 2023 Bluesky Geospatial Ltd. / Esri", list: false },
+      ].map((m) => ({ ...m, lng: (m.extent[0] + m.extent[2]) / 2, lat: (m.extent[1] + m.extent[3]) / 2 }));
       const meshLayers = new Map();
       let IntegratedMeshLayer = null;
       let currentMesh = null;
@@ -109,12 +135,6 @@
       const meshList = document.getElementById("mesh-list");
 
       let autoMesh = true;
-      let buildingsWanted = true;
-      let buildingsLayer = null;
-      function syncBuildings() {
-        // Esri's 3D buildings everywhere, except where a photorealistic mesh is showing (they'd overlap).
-        if (buildingsLayer) buildingsLayer.visible = buildingsWanted && !currentMesh;
-      }
       async function showMesh(id, fly = true) {
         const m = MESHES.find((x) => x.id === id);
         if (!m) return;
@@ -122,7 +142,7 @@
           await scene.viewOnReady();
           IntegratedMeshLayer ||= await $arcgis.import("@arcgis/core/layers/IntegratedMeshLayer.js");
           if (!meshLayers.has(id)) {
-            const layer = new IntegratedMeshLayer({ portalItem: { id: m.item }, title: "Aerometrex · " + m.name });
+            const layer = new IntegratedMeshLayer({ portalItem: { id: m.item }, title: (m.group === "aerometrex" ? "Aerometrex · " : "") + m.name });
             meshLayers.set(id, layer);
             scene.map.add(layer);
           }
@@ -132,9 +152,8 @@
         }
         for (const [k, l] of meshLayers) l.visible = k === id;
         currentMesh = id;
-        syncBuildings();
         meshBtn.classList.add("on");
-        for (const b of meshList.children) b.classList.toggle("on", b.dataset.mesh === id);
+        for (const b of meshList.querySelectorAll("button")) b.classList.toggle("on", b.dataset.mesh === id);
         meshCredit.replaceChildren();
         meshCredit.append(document.createTextNode(m.credit));
         if (m.qld) {
@@ -147,26 +166,28 @@
         meshCredit.classList.add("show");
         if (fly) {
           goTo(m, 3000);
-          post({ t: "pick", lat: m.lat, lng: m.lng, name: "Aerometrex 3D · " + m.name });
+          post({ t: "pick", lat: m.lat, lng: m.lng, name: (m.group === "aerometrex" ? "Aerometrex 3D · " : "3D city · ") + m.name });
         }
       }
       function hideMesh() {
         for (const l of meshLayers.values()) l.visible = false;
         currentMesh = null;
         meshBtn.classList.remove("on");
-        for (const b of meshList.children) b.classList.remove("on");
+        for (const b of meshList.querySelectorAll("button")) b.classList.remove("on");
         meshCredit.classList.remove("show");
-        syncBuildings();
       }
       // Auto mode: whenever the camera looks at a city that has an Aerometrex mesh (and is close
-      // enough to see it), switch that mesh on; leave the city and it goes back to buildings.
+      // enough to see it), switch that mesh on; leave the city and it switches off again.
       function meshUnderCamera() {
         const c = scene.center, cam = scene.camera;
         if (!c || !cam || !cam.position) return null;
         if (cam.position.z > 25000) return null; // too high to see a city mesh
         const pad = 0.01; // ~1 km around the capture area
-        return MESHES.find((m) => c.longitude >= m.extent[0] - pad && c.longitude <= m.extent[2] + pad
-          && c.latitude >= m.extent[1] - pad && c.latitude <= m.extent[3] + pad) || null;
+        const area = (m) => (m.extent[2] - m.extent[0]) * (m.extent[3] - m.extent[1]);
+        // overlapping areas (Brisbane CBD inside Greater Brisbane): the most detailed, smallest one wins
+        return MESHES.filter((m) => c.longitude >= m.extent[0] - pad && c.longitude <= m.extent[2] + pad
+          && c.latitude >= m.extent[1] - pad && c.latitude <= m.extent[3] + pad)
+          .sort((a, b) => area(a) - area(b))[0] || null;
       }
       let autoTimer = 0;
       function autoCheck() {
@@ -178,7 +199,16 @@
           else if (!m && currentMesh) hideMesh();
         }, 400);
       }
-      for (const m of MESHES) {
+      const GROUPS = { aerometrex: "Aerometrex", more: "More photorealistic cities" };
+      let lastGroup = "";
+      for (const m of MESHES.filter((x) => x.list !== false)) {
+        if (m.group !== lastGroup) {
+          lastGroup = m.group;
+          const h = document.createElement("div");
+          h.className = "mesh-group";
+          h.textContent = GROUPS[m.group] || m.group;
+          meshList.append(h);
+        }
         const b = document.createElement("button");
         b.type = "button";
         b.dataset.mesh = m.id;
@@ -194,12 +224,8 @@
       function setAuto(on) { autoMesh = on; autoBox.checked = on; if (on) autoCheck(); }
       autoBox.addEventListener("change", () => setAuto(autoBox.checked));
       document.getElementById("mesh-off").addEventListener("click", () => { setAuto(false); hideMesh(); meshPanel.classList.remove("open"); });
-      document.getElementById("bld-btn").addEventListener("click", (e) => {
-        buildingsWanted = !buildingsWanted;
-        e.currentTarget.classList.toggle("on", buildingsWanted);
-        syncBuildings();
-      });
-      window.__relaxMeshes = { MESHES, showMesh, hideMesh, setAuto, meshUnderCamera, layers: meshLayers, get current() { return currentMesh; }, get buildings() { return buildingsLayer; } };
+
+      window.__relaxMeshes = { MESHES, showMesh, hideMesh, setAuto, meshUnderCamera, layers: meshLayers, get current() { return currentMesh; } };
 
       customElements.whenDefined("arcgis-scene").then(async () => {
         try {
@@ -210,16 +236,6 @@
         }
         readyDone = true;
         clearTimeout(timeout);
-        // 3D buildings on top of the satellite imagery (Esri's OpenStreetMap 3D Buildings scene layer, keyless).
-        try {
-          const SceneLayer = await $arcgis.import("@arcgis/core/layers/SceneLayer.js");
-          buildingsLayer = new SceneLayer({ portalItem: { id: "ca0470dbbddb4db28bad74ed39949e25" }, title: "3D buildings" });
-          scene.map.add(buildingsLayer);
-          syncBuildings();
-        } catch (e) {
-          console.warn("3D buildings failed:", e);
-          document.getElementById("bld-btn").remove();
-        }
         scene.addEventListener("arcgisViewChange", autoCheck);
         for (const b of document.querySelectorAll("[data-basemap]")) {
           b.addEventListener("click", () => {
